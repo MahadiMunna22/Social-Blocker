@@ -24,4 +24,10 @@ class UsageAggregatorTest {
     @Test fun duplicateResumeIsNotDoubleCounted() {
         assertEquals(30L, UsageAggregator.foregroundMs(listOf(r("a", 10), r("a", 20), p("a", 40)), 0, 100)["a"])
     }
+
+    @Test fun stopWithoutPauseEndsTheOpenAndPausePlusStopCountsOnce() {
+        // resume, stop (no pause) / resume, pause, stop: the logs seen on a Nothing phone
+        val m = UsageAggregator.foregroundMs(listOf(r("a", 10), p("a", 20), r("a", 50), p("a", 60), p("a", 61)), 0, 100)
+        assertEquals(20L, m["a"])
+    }
 }

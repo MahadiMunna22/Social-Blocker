@@ -1,6 +1,6 @@
 package ch.puc.blocker.domain
 
-/** One activity resume/pause event, extracted from UsageEvents so the math stays framework-free. */
+/** One activity resume or pause/stop event (resumed = false), extracted from UsageEvents so the math stays framework-free. */
 data class FgEvent(val packageName: String, val resumed: Boolean, val timeMs: Long)
 
 /**

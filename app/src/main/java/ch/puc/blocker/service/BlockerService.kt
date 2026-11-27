@@ -445,7 +445,8 @@ class BlockerService : LifecycleService() {
             if (e.packageName !in tracked) continue
             when (e.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED -> events += FgEvent(e.packageName, true, e.timeStamp)
-                UsageEvents.Event.ACTIVITY_PAUSED -> events += FgEvent(e.packageName, false, e.timeStamp)
+                // Some apps log a stop with no pause first; without it their last open would count until now.
+                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> events += FgEvent(e.packageName, false, e.timeStamp)
             }
         }
         UsageAggregator.foregroundMs(events, Day.startOfTodayMs(), now).forEach { (pkg, systemMs) ->
