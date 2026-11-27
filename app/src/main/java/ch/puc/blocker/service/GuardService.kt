@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import ch.puc.blocker.R
 import ch.puc.blocker.ui.Perms
 
@@ -40,6 +41,19 @@ class GuardService : AccessibilityService() {
 
         /** Set by the app after the unlock. In-memory only: a restart turns the guard back on. */
         @Volatile var pausedUntil = 0L
+
+        @Volatile private var instance: GuardService? = null
+
+        /**
+         * Packages with an app window on screen right now (full screen, split screen or picture-in-picture),
+         * or null when unknown (guard off, or a window couldn't be read). Usage events can miss a stop
+         * when a background app gets killed, so this is the check that an app is really in use.
+         */
+        fun visiblePackages(): Set<String>? {
+            val windows = instance?.windows?.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } ?: return null
+            if (windows.isEmpty()) return null
+            return windows.map { it.root?.packageName?.toString() ?: return null }.toSet()
+        }
 
         fun enabled(ctx: Context): Boolean =
             Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
@@ -82,6 +96,10 @@ class GuardService : AccessibilityService() {
         }
         if (watching) performGlobalAction(GLOBAL_ACTION_BACK)
     }
+
+    override fun onServiceConnected() { instance = this }
+
+    override fun onDestroy() { instance = null; super.onDestroy() }
 
     override fun onInterrupt() {}
 }

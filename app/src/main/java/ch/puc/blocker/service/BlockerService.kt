@@ -271,8 +271,10 @@ class BlockerService : LifecycleService() {
 
         val s = settings ?: return
         updateFirstUnlock(today, now, s)
-        val app = fgPackage?.let { apps[it] }
-        val others = alsoVisibleApps(now)
+        // Usage events alone can leave a backgrounded app "open"; when the window list is known, it has the last word.
+        val visible = GuardService.visiblePackages()
+        val app = fgPackage?.takeIf { visible == null || it in visible }?.let { apps[it] }
+        val others = alsoVisibleApps(now).filter { visible == null || it.packageName in visible }
         // Full-day scan only when it can matter: on (re)start, after screen-on and while a tracked app is open.
         if (lastSystemSync == 0L || ((app != null || others.isNotEmpty()) && now - lastSystemSync >= SYSTEM_SYNC_MS)) syncSystemUsage(now)
 
@@ -493,7 +495,7 @@ class BlockerService : LifecycleService() {
             when (e.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED -> { res[key] = e.timeStamp; paused.remove(key) }
                 UsageEvents.Event.ACTIVITY_PAUSED -> { res.remove(key); paused[key] = e.timeStamp }
-                UsageEvents.Event.ACTIVITY_STOPPED -> paused.remove(key)
+                UsageEvents.Event.ACTIVITY_STOPPED -> { res.remove(key); paused.remove(key) }
             }
         }
         if (!snapped) snap()
